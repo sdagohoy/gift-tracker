@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="light only">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gift tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* lilac background; pink F2C6DE, blue C6DEF1, butter FAEDCB, mint C9E4DE */
+  --bg:#EBE2F6; --surface:#fcfaff; --ink:#3a2d57; --muted:#645a80; --line:#d8cbea;
+  --accent:#F2C6DE; --accent-edge:#d795ba; --accent-ink:#3a2d57; --accent-strong:#7452c0;
+  --tile-a:#F2C6DE; --tile-b:#C6DEF1; --tile-c:#C9E4DE; --warn-bg:#FAEDCB; --warn-ink:#5b4a10;
+  --expense:#b2456f; --edge:rgba(58,45,87,.16);
+  --font-display:"Fredoka","Nunito",system-ui,sans-serif;
+  --font-body:"Nunito",system-ui,-apple-system,"Segoe UI",sans-serif;
+  color-scheme:light;
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.5 var(--font-body)}
+.wrap{max-width:920px;margin:0 auto;padding:20px 16px 48px}
+h1,h2,h3{font-family:var(--font-display);margin:0;text-wrap:balance;font-weight:600}
+h1{font-size:32px}
+h2{font-size:21px}
+.sub{color:var(--muted);margin:4px 0 18px}
+.num{font-variant-numeric:tabular-nums;font-weight:700}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent-strong);outline-offset:2px}
+.card{background:var(--surface);border:1.5px solid var(--line);border-radius:22px;padding:18px;margin-top:16px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.tile{border-radius:22px;padding:14px 18px}
+.tile .lbl{opacity:.8;font-size:14px}
+.tile .big{font-size:26px;overflow-wrap:anywhere}
+.tile.a{background:var(--tile-a)} .tile.b{background:var(--tile-b)} .tile.c{background:var(--tile-c)}
+.form{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) auto;gap:10px;align-items:end;margin-top:12px}
+label{display:block;font-size:13px;font-weight:700;color:var(--muted);margin-bottom:4px}
+input,select{width:100%;border:1.5px solid var(--line);background:var(--bg);border-radius:12px;padding:8px 12px;min-height:40px}
+.btn{border:1.5px solid var(--line);background:var(--surface);border-radius:999px;font-weight:600;padding:7px 14px;cursor:pointer;min-height:38px}
+.btn.primary{background:var(--accent);border-color:var(--accent-edge);padding:8px 22px;font-weight:700}
+.btn.small{min-height:30px;padding:3px 12px;font-size:14px}
+.btn:hover{filter:brightness(.97)}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:end;justify-content:space-between}
+.bar .filters{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+.bar .filters div{min-width:150px}
+.person{border:1.5px solid var(--line);border-radius:18px;margin-top:12px;overflow:hidden;background:var(--bg)}
+.phead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;padding:12px 16px;background:var(--tile-b)}
+.person:nth-of-type(4n+2) .phead{background:var(--tile-a)}
+.person:nth-of-type(4n+3) .phead{background:var(--warn-bg)}
+.person:nth-of-type(4n+4) .phead{background:var(--tile-c)}
+.phead h3{font-size:19px;overflow-wrap:anywhere}
+.row{display:grid;grid-template-columns:28px minmax(0,1fr) 110px auto;gap:12px;align-items:center;padding:10px 16px;border-top:1.5px solid var(--line);background:var(--surface)}
+.row input[type=checkbox]{width:22px;height:22px;min-height:0;padding:0;accent-color:var(--accent-strong);cursor:pointer}
+.row .who{display:block;font-size:13px;color:var(--muted)}
+.row.done .what{text-decoration:line-through;opacity:.55}
+.row.done .who{opacity:.55}
+.prog{font-size:14px}
+.row .price{text-align:right}
+.x{border:0;background:transparent;cursor:pointer;color:var(--expense);font-weight:700;font-size:20px;line-height:1;padding:4px 8px;border-radius:999px}
+.x:hover{background:var(--accent)}
+.empty{text-align:center;color:var(--muted);padding:28px 8px}
+.foot{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center}
+.note{font-size:13px;color:var(--muted)}
+@media (max-width:720px){
+  .form{grid-template-columns:1fr 1fr}
+  .form .btn{grid-column:1/-1}
+  .row{grid-template-columns:28px minmax(0,1fr) auto auto;gap:8px;padding:10px 12px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Gift tracker 🎁</h1>
+  <p class="sub">Add one row per gift, then tick it off once it's bought. Gifts are grouped by occasion, and a person can have as many as you like. Everything is saved in this browser only.</p>
+
+  <div class="tiles" id="tiles"></div>
+
+  <section class="card">
+    <h2>Add a gift</h2>
+    <form class="form" id="form" autocomplete="off">
+      <div><label for="name">Name</label><input id="name" required maxlength="60" list="names" placeholder="Who is it for?"></div>
+      <div><label for="item">Item</label><input id="item" required maxlength="100" placeholder="What is it?"></div>
+      <div><label for="price">Price (₱)</label><input id="price" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00"></div>
+      <div><label for="occasion">Occasion</label><input id="occasion" maxlength="60" list="occasions" placeholder="Birthday, Christmas…"></div>
+      <button class="btn primary" type="submit">Add</button>
+      <datalist id="names"></datalist>
+      <datalist id="occasions"></datalist>
+    </form>
+  </section>
+
+  <section class="card">
+    <div class="bar">
+      <h2>Gift lists</h2>
+      <div class="filters">
+        <div><label for="fperson">Person</label><select id="fperson"></select></div>
+        <div><label for="foccasion">Occasion</label><select id="foccasion"></select></div>
+      </div>
+    </div>
+    <div id="list"></div>
+    <div class="foot">
+      <button class="btn small" id="csv" type="button">Download CSV</button>
+      <button class="btn small" id="clear" type="button">Clear all</button>
+      <span class="note" id="status"></span>
+    </div>
+  </section>
+</div>
+
+<script>
+(function(){
+  var KEY='gift-tracker-v1';
+  var gifts=[];
+  try{ gifts=JSON.parse(localStorage.getItem(KEY)||'[]'); if(!Array.isArray(gifts)) gifts=[]; }catch(e){ gifts=[]; }
+  var $=function(id){return document.getElementById(id)};
+  var fmt=new Intl.NumberFormat('en-PH',{style:'currency',currency:'PHP'});
+
+  function save(){
+    try{ localStorage.setItem(KEY,JSON.stringify(gifts)); $('status').textContent=''; }
+    catch(e){ $('status').textContent='Could not save in this browser, so changes will be lost on reload.'; }
+  }
+  function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+  function el(tag,cls,text){ var n=document.createElement(tag); if(cls) n.className=cls; if(text!=null) n.textContent=text; return n; }
+  function uniq(key){
+    var seen={},out=[];
+    gifts.forEach(function(g){ var v=(g[key]||'').trim(); var k=v.toLowerCase(); if(v&&!seen[k]){seen[k]=1;out.push(v);} });
+    return out.sort(function(a,b){return a.localeCompare(b)});
+  }
+  function fillSelect(sel,first,values){
+    var cur=sel.value; sel.textContent='';
+    var o=el('option',null,first); o.value=''; sel.appendChild(o);
+    values.forEach(function(v){ var op=el('option',null,v); op.value=v; sel.appendChild(op); });
+    sel.value=values.indexOf(cur)>-1?cur:'';
+  }
+  function fillList(id,values){
+    var d=$(id); d.textContent='';
+    values.forEach(function(v){ var o=document.createElement('option'); o.value=v; d.appendChild(o); });
+  }
+  function visible(){
+    var p=$('fperson').value, o=$('foccasion').value;
+    return gifts.filter(function(g){
+      return (!p||g.name.toLowerCase()===p.toLowerCase()) && (!o||(g.occasion||'').toLowerCase()===o.toLowerCase());
+    });
+  }
+  function tile(cls,label,value){
+    var t=el('div','tile '+cls); t.appendChild(el('div','lbl',label)); t.appendChild(el('div','big num',value)); return t;
+  }
+  function render(){
+    var people=uniq('name'), occs=uniq('occasion');
+    fillSelect($('fperson'),'Everyone',people);
+    fillSelect($('foccasion'),'All occasions',occs);
+    fillList('names',people); fillList('occasions',occs.length?occs:['Birthday','Christmas','Anniversary','Graduation']);
+
+    var shown=visible();
+    var total=shown.reduce(function(s,g){return s+(Number(g.price)||0)},0);
+    var left=shown.reduce(function(s,g){return s+(g.done?0:(Number(g.price)||0))},0);
+    var nDone=shown.filter(function(g){return g.done}).length;
+    var tiles=$('tiles'); tiles.textContent='';
+    tiles.appendChild(tile('a','Total budget',fmt.format(total)));
+    tiles.appendChild(tile('b','Still to buy',fmt.format(left)));
+    tiles.appendChild(tile('c','Gifts bought',nDone+' / '+shown.length));
+
+    var list=$('list'); list.textContent='';
+    if(!shown.length){
+      list.appendChild(el('div','empty',gifts.length?'No gifts match this filter.':'No gifts yet. Add your first one above!'));
+      return;
+    }
+    var groups={},order=[];
+    shown.forEach(function(g){
+      var label=(g.occasion||'').trim()||'No occasion', k=label.toLowerCase();
+      if(!groups[k]){groups[k]={name:label,items:[]};order.push(k);}
+      groups[k].items.push(g);
+    });
+    order.sort(function(a,b){
+      if(a==='no occasion') return 1; if(b==='no occasion') return -1;
+      return groups[a].name.localeCompare(groups[b].name);
+    });
+    order.forEach(function(k){
+      var grp=groups[k];
+      grp.items.sort(function(a,b){return a.name.localeCompare(b.name)});
+      var sub=grp.items.reduce(function(s,g){return s+(Number(g.price)||0)},0);
+      var nd=grp.items.filter(function(g){return g.done}).length;
+      var box=el('div','person'), head=el('div','phead');
+      head.appendChild(el('h3',null,grp.name));
+      head.appendChild(el('span','prog num',nd+' / '+grp.items.length+' bought · '+fmt.format(sub)));
+      box.appendChild(head);
+      grp.items.forEach(function(g){
+        var r=el('div','row'+(g.done?' done':''));
+        var cb=document.createElement('input'); cb.type='checkbox'; cb.checked=!!g.done;
+        cb.setAttribute('aria-label','Bought: '+g.item+' for '+g.name);
+        cb.addEventListener('change',function(){ g.done=cb.checked; save(); render(); });
+        r.appendChild(cb);
+        var what=el('div','what'); what.appendChild(el('span',null,g.item)); what.appendChild(el('span','who','for '+g.name));
+        r.appendChild(what);
+        r.appendChild(el('div','price num',g.price===''||g.price==null?'—':fmt.format(Number(g.price))));
+        var x=el('button','x','×'); x.type='button'; x.title='Delete'; x.setAttribute('aria-label','Delete '+g.item);
+        x.addEventListener('click',function(){ gifts=gifts.filter(function(y){return y.id!==g.id}); save(); render(); });
+        r.appendChild(x);
+        box.appendChild(r);
+      });
+      list.appendChild(box);
+    });
+  }
+
+  $('form').addEventListener('submit',function(e){
+    e.preventDefault();
+    var name=$('name').value.trim(), item=$('item').value.trim();
+    if(!name||!item) return;
+    var p=$('price').value;
+    gifts.push({id:uid(),name:name,item:item,price:p===''?'':Math.max(0,Number(p)),occasion:$('occasion').value.trim(),done:false});
+    save();
+    $('item').value=''; $('price').value='';
+    render();
+    $('item').focus();
+  });
+  $('fperson').addEventListener('change',render);
+  $('foccasion').addEventListener('change',render);
+
+  function csvCell(v){
+    v=String(v==null?'':v);
+    if(/^[=+\-@\t\r]/.test(v)) v="'"+v;
+    return '"'+v.replace(/"/g,'""')+'"';
+  }
+  $('csv').addEventListener('click',function(){
+    var rows=[['Occasion','Name','Item','Price','Bought']].concat(gifts.map(function(g){return [g.occasion,g.name,g.item,g.price,g.done?'yes':'no']}));
+    var text=rows.map(function(r){return r.map(csvCell).join(',')}).join('\r\n');
+    var a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob(['﻿'+text],{type:'text/csv'}));
+    a.download='gifts.csv'; document.body.appendChild(a); a.click(); a.remove();
+  });
+  $('clear').addEventListener('click',function(){
+    if(gifts.length&&confirm('Delete all gifts? This cannot be undone.')){ gifts=[]; save(); render(); }
+  });
+  render();
+})();
+</script>
+</body>
+</html>
